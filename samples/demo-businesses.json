@@ -1,7 +1,57 @@
 [
-  {"id": "demo:1", "name": "Demo Plumbing Co.", "phone": "+30 2310 000001", "email": "quotes@demo-plumbing.example", "address": "Example St 12, Kalamaria", "source": "Demo data", "rating": null},
-  {"id": "demo:2", "name": "Fixit Brothers (demo)", "phone": "+30 2310 000002", "email": "hello@fixit.example", "address": "Sample Ave 4, Center", "source": "Demo data", "rating": null},
-  {"id": "demo:3", "name": "Aqua Repairs (demo)", "phone": "+30 2310 000003", "email": null, "address": "Placeholder Rd 88, Pylaia", "source": "Demo data", "rating": null},
-  {"id": "demo:4", "name": "North Pipe Works (demo)", "phone": "+30 2310 000004", "email": "office@northpipe.example", "address": "Test Lane 3, Toumba", "source": "Demo data", "rating": null},
-  {"id": "demo:5", "name": "Rapid Leak Response (demo)", "phone": "+30 2310 000005", "email": "jobs@rapidleak.example", "address": "Mock Sq 1, Evosmos", "source": "Demo data", "rating": null}
+ {
+  "id": "demo:1",
+  "name": "Demo Plumbing Co.",
+  "phone": "+30 2310 000001",
+  "email": "quotes@demo-plumbing.example",
+  "address": "Example St 12, Kalamaria",
+  "source": "Demo data",
+  "rating": null,
+  "lat": 40.5867,
+  "lon": 22.9468
+ },
+ {
+  "id": "demo:2",
+  "name": "Fixit Brothers (demo)",
+  "phone": "+30 2310 000002",
+  "email": "hello@fixit.example",
+  "address": "Sample Ave 4, Center",
+  "source": "Demo data",
+  "rating": null,
+  "lat": 40.5819,
+  "lon": 22.9552
+ },
+ {
+  "id": "demo:3",
+  "name": "Aqua Repairs (demo)",
+  "phone": "+30 2310 000003",
+  "email": null,
+  "address": "Placeholder Rd 88, Pylaia",
+  "source": "Demo data",
+  "rating": null,
+  "lat": 40.5772,
+  "lon": 22.9497
+ },
+ {
+  "id": "demo:4",
+  "name": "North Pipe Works (demo)",
+  "phone": "+30 2310 000004",
+  "email": "office@northpipe.example",
+  "address": "Test Lane 3, Toumba",
+  "source": "Demo data",
+  "rating": null,
+  "lat": 40.5853,
+  "lon": 22.9602
+ },
+ {
+  "id": "demo:5",
+  "name": "Rapid Leak Response (demo)",
+  "phone": "+30 2310 000005",
+  "email": "jobs@rapidleak.example",
+  "address": "Mock Sq 1, Evosmos",
+  "source": "Demo data",
+  "rating": null,
+  "lat": 40.5791,
+  "lon": 22.9419
+ }
 ]

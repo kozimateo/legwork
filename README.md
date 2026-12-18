@@ -1,5 +1,6 @@
-<h1 align="center">legwork</h1>
-<p align="center"><b>Quotes without the phone calls.</b><br>Describe a job once. Legwork finds local pros on OpenStreetMap, drafts an email, a text and a call script for each, sends only what you approve, reads the replies and ranks the quotes. Then it drafts the booking.</p>
+![Legwork](docs/cover.jpg)
+
+<p><b>Quotes without the phone calls.</b><br>Describe a job once. Legwork finds local pros on OpenStreetMap, drafts an email, a text and a call script for each, sends only what you approve, reads the replies and ranks the quotes. Then it drafts the booking.</p>
 
 ![Legwork: job brief, outreach drafts and ranked quotes](docs/hero.webp)
 

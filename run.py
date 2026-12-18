@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
-from legwork import core  # noqa: E402
+from legwork import core, map as basemap  # noqa: E402
 
 DATA = ROOT / "data"; DATA.mkdir(exist_ok=True)
 S = core.Store(str(DATA / "legwork.db"))
@@ -89,7 +89,12 @@ def create(j: Job):
         except Exception as e:
             raise HTTPException(502, f"Business search failed ({str(e)[:120]}). Try again, paste your own list, or use the demo.")
     if not bizs: raise HTTPException(404, "No businesses with a phone or email found nearby. Widen the radius or paste a list.")
-    jid = core.new_id(); job = dict(id=jid, title=j.title, description=j.description, area=j.area, when=j.when, budget=j.budget, category=cat, businesses=bizs)
+    if j.source == "demo": lat, lon = 40.5822, 22.9510
+    elif j.source == "list":
+        try: lat, lon = (j.lat, j.lon) if j.lat is not None else core.geocode(j.area)
+        except Exception: lat = lon = None
+    jid = core.new_id(); job = dict(id=jid, title=j.title, description=j.description, area=j.area, when=j.when, budget=j.budget, category=cat, businesses=bizs,
+                                    center=[lat, lon] if lat is not None else None)
     S.put("jobs", (jid, json.dumps(job), time.time()))
     sender = dict(name=j.sender_name, phone=j.sender_phone)
     for b in bizs:
@@ -97,6 +102,16 @@ def create(j: Job):
         if ch: S.put("msgs", (core.new_id(), jid, b["id"], ch, json.dumps(dict(to=b.get(ch if ch == "email" else "phone"), **core.draft(job, b, ch, sender))), "draft", time.time()))
         if b.get("phone"): S.put("msgs", (core.new_id(), jid, b["id"], "call", json.dumps(dict(to=b["phone"], **core.draft(job, b, "call", sender))), "script", time.time()))
     return view(jid)
+
+
+@app.get("/api/jobs/{jid}/map")
+def job_map(jid: str):
+    job = load(jid)
+    if not job.get("center"): raise HTTPException(404, "No location for this job.")
+    m = basemap.basemap(*job["center"])
+    pins = [dict(id=b["id"], name=b["name"], x=basemap.place(m, b["lat"], b["lon"])[0], y=basemap.place(m, b["lat"], b["lon"])[1]) for b in job["businesses"] if b.get("lat")]
+    you = basemap.place(m, *job["center"])
+    return dict(image=m["image"], attribution=m["attribution"], pins=pins, you=dict(x=you[0], y=you[1]), aspect=m["w"] / m["h"])
 
 
 @app.get("/api/jobs/{jid}")
