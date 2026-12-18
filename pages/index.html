@@ -1,73 +1,271 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Legwork · quotes without the phone calls</title><meta name="theme-color" content="#f6efe4">
-<link rel="stylesheet" href="/static/kit.css"><link rel="stylesheet" href="/static/legwork.css"></head>
-<body>
-<header class="bs-head"><a href="/" class="wm">Legwork</a><span class="what">Local quotes without the phone calls</span></header>
-<main>
-  <section class="brief">
-    <p class="eyebrow">New job</p>
-    <h1>What do you need done?</h1>
-    <input id="title" class="big" value="Fix a leaking kitchen pipe">
-    <textarea id="desc">Water is dripping from the pipe under the kitchen sink, slowly, for two days. Cabinet floor is wet. Need it fixed and the joint checked.</textarea>
-    <div class="g2"><label>Where<input id="area" value="Kalamaria, Thessaloniki"></label><label>When<input id="when" value="this week, weekday evenings"></label></div>
-    <div class="g2"><label>Budget (optional)<input id="budget" value="€150"></label><label>Search<select id="src"><option value="osm">OpenStreetMap near me</option><option value="demo" selected>Demo businesses</option><option value="list">My own list</option></select></label></div>
-    <textarea id="list" hidden placeholder="One per line: Name, phone, email"></textarea>
-    <div class="g2"><label>Your name<input id="sn" placeholder="for the messages"></label><label>Your phone<input id="sp" placeholder="optional"></label></div>
-    <button class="primary" id="go">Find pros and draft requests</button>
-    <p class="mut small" id="send"></p><p class="err" id="err"></p>
-  </section>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Legwork · quotes without the phone calls</title>
+    <meta name="theme-color" content="#f6efe4" />
+    <link rel="stylesheet" href="/static/kit.css" />
+    <link rel="stylesheet" href="/static/legwork.css" />
+  </head>
+  <body>
+    <header class="bs-head">
+      <a href="/" class="wm">Legwork</a
+      ><span class="what">Local quotes without the phone calls</span>
+    </header>
+    <main>
+      <section class="brief">
+        <p class="eyebrow">New job</p>
+        <h1>What do you need done?</h1>
+        <input id="title" class="big" value="Fix a leaking kitchen pipe" />
+        <textarea id="desc">
+Water is dripping from the pipe under the kitchen sink, slowly, for two days. Cabinet floor is wet. Need it fixed and the joint checked.</textarea
+        >
+        <div class="g2">
+          <label>Where<input id="area" value="Kalamaria, Thessaloniki" /></label
+          ><label>When<input id="when" value="this week, weekday evenings" /></label>
+        </div>
+        <div class="g2">
+          <label>Budget (optional)<input id="budget" value="€150" /></label
+          ><label
+            >Search<select id="src">
+              <option value="osm">OpenStreetMap near me</option>
+              <option value="demo" selected>Demo businesses</option>
+              <option value="list">My own list</option>
+            </select></label
+          >
+        </div>
+        <textarea id="list" hidden placeholder="One per line: Name, phone, email"></textarea>
+        <div class="g2">
+          <label>Your name<input id="sn" placeholder="for the messages" /></label
+          ><label>Your phone<input id="sp" placeholder="optional" /></label>
+        </div>
+        <button class="primary" id="go">Find pros and draft requests</button>
+        <p class="mut small" id="send"></p>
+        <p class="err" id="err"></p>
+      </section>
 
-  <section class="mapwrap" id="mapwrap" hidden><div class="mstage"><div class="mplane" id="mplane"><img id="mimg" alt="Satellite map of the job area"><div id="pins"></div></div></div>
-    <div class="mlegend"><span><i class="you"></i>you</span><span><i class="lbiz"></i>contacted</span><span><i class="best"></i>best answer</span><span><i class="no"></i>declined</span><em id="attrib"></em></div></section>
-  <section class="work" id="work" hidden>
-    <div class="col"><h2>Outreach <span id="cnt" class="pill"></span></h2><div id="msgs"></div></div>
-    <div class="col"><h2>Quotes <button class="sm" id="demoR" hidden>Simulate replies</button></h2><div id="cmp"></div></div>
-  </section>
-</main>
-<dialog id="rd" class="card"><h3>Log a reply</h3><p class="mut small" id="rdn"></p><textarea id="rt" placeholder="Paste the email or text, or type what they said on the phone"></textarea><div class="row"><button id="rdc">Cancel</button><button class="primary" id="rds">Save reply</button></div></dialog>
-<script>
-const $ = s => document.querySelector(s); let V = null, rbiz = null;
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const api = async (u, b) => { const r = await fetch(u, { method: b === undefined ? "GET" : "POST", headers: { "content-type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) }); const j = await r.json(); if (!r.ok) throw new Error(j.detail || "error"); return j; };
-$("#src").onchange = () => $("#list").hidden = $("#src").value !== "list";
-$("#go").onclick = async () => { $("#err").textContent = ""; $("#go").disabled = true; $("#go").textContent = "Searching…";
-  const businesses = $("#list").value.split("\n").map(l => l.split(",").map(x => x.trim())).filter(x => x[0]).map(([name, phone, email]) => ({ name, phone: phone || null, email: email || null }));
-  try { V = await api("/api/jobs", { title: $("#title").value, description: $("#desc").value, area: $("#area").value, when: $("#when").value, budget: $("#budget").value, source: $("#src").value, businesses, sender_name: $("#sn").value, sender_phone: $("#sp").value }); draw(); }
-  catch (e) { $("#err").textContent = e.message; } $("#go").disabled = false; $("#go").textContent = "Find pros and draft requests"; };
-const ICON = { email: "✉", sms: "✎", call: "☎" };
-let MAP = null;
-async function loadMap() { try { const r = await fetch(`/api/jobs/${V.job.id}/map`); if (!r.ok) { $("#mapwrap").hidden = true; return; } MAP = await r.json();
-  $("#mapwrap").hidden = false; $("#mimg").src = MAP.image; $("#mplane").style.aspectRatio = MAP.aspect; $("#attrib").textContent = MAP.attribution; pins(); } catch { $("#mapwrap").hidden = true; } }
-function pins() {
-  if (!MAP || !MAP.pins) return; const best = (V.comparison.find(c => c.best) || {}).biz, no = new Set(V.comparison.filter(c => c.declined).map(c => c.biz));
-  $("#pins").innerHTML = `<div class="pin you" style="left:${MAP.you.x * 100}%;top:${MAP.you.y * 100}%"><i></i><span>Job</span></div>` +
-    MAP.pins.map(p => `<div class="pin ${p.id === best ? "best" : no.has(p.id) ? "no" : ""}" style="left:${p.x * 100}%;top:${p.y * 100}%"><i></i><span>${esc(p.name)}</span></div>`).join("");
-}
-function draw() {
-  $("#work").hidden = false; if (!MAP || MAP.job !== V.job.id) { MAP = { job: V.job.id }; loadMap().then(() => { if (MAP) MAP.job = V.job.id; }); } else pins(); const J = V.job, by = Object.fromEntries(J.businesses.map(b => [b.id, b]));
-  $("#send").textContent = `Sending: email ${V.sending.email ? "via your SMTP" : "not configured (approve = copy and send yourself)"} · SMS ${V.sending.sms ? "via your Twilio" : "not configured"}.`;
-  $("#cnt").textContent = `${J.businesses.length} ${J.category}s`;
-  const grouped = {}; V.messages.forEach(m => (grouped[m.biz] ||= []).push(m));
-  $("#msgs").innerHTML = J.businesses.map(b => `<article class="biz card"><header><div><b>${esc(b.name)}</b><span class="mut small">${esc(b.address || "")}${b.source === "Demo data" ? " · demo" : ""}</span></div>
+      <section class="mapwrap" id="mapwrap" hidden>
+        <div class="mstage">
+          <div class="mplane" id="mplane">
+            <img id="mimg" alt="Satellite map of the job area" />
+            <div id="pins"></div>
+          </div>
+        </div>
+        <div class="mlegend">
+          <span><i class="you"></i>you</span><span><i class="lbiz"></i>contacted</span
+          ><span><i class="best"></i>best answer</span><span><i class="no"></i>declined</span
+          ><em id="attrib"></em>
+        </div>
+      </section>
+      <section class="work" id="work" hidden>
+        <div class="col">
+          <h2>Outreach <span id="cnt" class="pill"></span></h2>
+          <div id="msgs"></div>
+        </div>
+        <div class="col">
+          <h2>Quotes <button class="sm" id="demoR" hidden>Simulate replies</button></h2>
+          <div id="cmp"></div>
+        </div>
+      </section>
+    </main>
+    <dialog id="rd" class="card">
+      <h3>Log a reply</h3>
+      <p class="mut small" id="rdn"></p>
+      <textarea
+        id="rt"
+        placeholder="Paste the email or text, or type what they said on the phone"
+      ></textarea>
+      <div class="row">
+        <button id="rdc">Cancel</button><button class="primary" id="rds">Save reply</button>
+      </div>
+    </dialog>
+    <script>
+      const $ = (s) => document.querySelector(s);
+      let V = null,
+        rbiz = null;
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const api = async (u, b) => {
+        const r = await fetch(u, {
+          method: b === undefined ? "GET" : "POST",
+          headers: { "content-type": "application/json" },
+          body: b === undefined ? undefined : JSON.stringify(b),
+        });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.detail || "error");
+        return j;
+      };
+      $("#src").onchange = () => ($("#list").hidden = $("#src").value !== "list");
+      $("#go").onclick = async () => {
+        $("#err").textContent = "";
+        $("#go").disabled = true;
+        $("#go").textContent = "Searching…";
+        const businesses = $("#list")
+          .value.split("\n")
+          .map((l) => l.split(",").map((x) => x.trim()))
+          .filter((x) => x[0])
+          .map(([name, phone, email]) => ({ name, phone: phone || null, email: email || null }));
+        try {
+          V = await api("/api/jobs", {
+            title: $("#title").value,
+            description: $("#desc").value,
+            area: $("#area").value,
+            when: $("#when").value,
+            budget: $("#budget").value,
+            source: $("#src").value,
+            businesses,
+            sender_name: $("#sn").value,
+            sender_phone: $("#sp").value,
+          });
+          draw();
+        } catch (e) {
+          $("#err").textContent = e.message;
+        }
+        $("#go").disabled = false;
+        $("#go").textContent = "Find pros and draft requests";
+      };
+      const ICON = { email: "✉", sms: "✎", call: "☎" };
+      let MAP = null;
+      async function loadMap() {
+        try {
+          const r = await fetch(`/api/jobs/${V.job.id}/map`);
+          if (!r.ok) {
+            $("#mapwrap").hidden = true;
+            return;
+          }
+          MAP = await r.json();
+          $("#mapwrap").hidden = false;
+          $("#mimg").src = MAP.image;
+          $("#mplane").style.aspectRatio = MAP.aspect;
+          $("#attrib").textContent = MAP.attribution;
+          pins();
+        } catch {
+          $("#mapwrap").hidden = true;
+        }
+      }
+      function pins() {
+        if (!MAP || !MAP.pins) return;
+        const best = (V.comparison.find((c) => c.best) || {}).biz,
+          no = new Set(V.comparison.filter((c) => c.declined).map((c) => c.biz));
+        $("#pins").innerHTML =
+          `<div class="pin you" style="left:${MAP.you.x * 100}%;top:${MAP.you.y * 100}%"><i></i><span>Job</span></div>` +
+          MAP.pins
+            .map(
+              (p) =>
+                `<div class="pin ${p.id === best ? "best" : no.has(p.id) ? "no" : ""}" style="left:${p.x * 100}%;top:${p.y * 100}%"><i></i><span>${esc(p.name)}</span></div>`,
+            )
+            .join("");
+      }
+      function draw() {
+        $("#work").hidden = false;
+        if (!MAP || MAP.job !== V.job.id) {
+          MAP = { job: V.job.id };
+          loadMap().then(() => {
+            if (MAP) MAP.job = V.job.id;
+          });
+        } else pins();
+        const J = V.job,
+          by = Object.fromEntries(J.businesses.map((b) => [b.id, b]));
+        $("#send").textContent =
+          `Sending: email ${V.sending.email ? "via your SMTP" : "not configured (approve = copy and send yourself)"} · SMS ${V.sending.sms ? "via your Twilio" : "not configured"}.`;
+        $("#cnt").textContent = `${J.businesses.length} ${J.category}s`;
+        const grouped = {};
+        V.messages.forEach((m) => (grouped[m.biz] ||= []).push(m));
+        $("#msgs").innerHTML = J.businesses
+          .map(
+            (b) =>
+              `<article class="biz card"><header><div><b>${esc(b.name)}</b><span class="mut small">${esc(b.address || "")}${b.source === "Demo data" ? " · demo" : ""}</span></div>
       <button class="sm" data-log="${esc(b.id)}">Log reply</button></header>` +
-    (grouped[b.id] || []).map(m => `<div class="msg ${m.status}"><div class="mh"><span class="ch">${ICON[m.channel]} ${m.channel}${m.booking ? " · booking" : ""}</span><span class="to">${esc(m.to || "")}</span>
+              (grouped[b.id] || [])
+                .map(
+                  (
+                    m,
+                  ) => `<div class="msg ${m.status}"><div class="mh"><span class="ch">${ICON[m.channel]} ${m.channel}${m.booking ? " · booking" : ""}</span><span class="to">${esc(m.to || "")}</span>
       <span class="st ${m.status}">${m.status === "script" ? "call script" : m.status}</span></div>
       ${m.subject ? `<p class="sub">${esc(m.subject)}</p>` : ""}<pre>${esc(m.body)}</pre>
-      ${m.status === "draft" || m.status === "failed" ? `<div class="row"><button class="sm primary" data-ok="${m.id}">Approve${(m.channel === "email" && V.sending.email) || (m.channel === "sms" && V.sending.sms) ? " & send" : ""}</button><button class="sm" data-cp="${m.id}">Copy</button>${m.error ? `<span class="err small">${esc(m.error)}</span>` : ""}</div>` : m.status === "script" ? `<div class="row"><a class="sm btn" href="tel:${esc((m.to || "").replace(/\s/g, ""))}">Call</a><button class="sm" data-cp="${m.id}">Copy</button></div>` : ""}</div>`).join("") + `</article>`).join("");
-  $("#msgs").querySelectorAll("[data-ok]").forEach(x => x.onclick = async () => { V = await api(`/api/msgs/${x.dataset.ok}/approve`, {}); draw(); });
-  $("#msgs").querySelectorAll("[data-cp]").forEach(x => x.onclick = async () => { const m = V.messages.find(y => y.id === x.dataset.cp); try { await navigator.clipboard.writeText((m.subject ? m.subject + "\n\n" : "") + m.body); x.textContent = "Copied"; } catch { x.textContent = "Select text"; } });
-  $("#msgs").querySelectorAll("[data-log]").forEach(x => x.onclick = () => { rbiz = x.dataset.log; $("#rdn").textContent = by[rbiz].name; $("#rt").value = ""; $("#rd").showModal(); });
-  $("#demoR").hidden = !J.businesses.every(b => b.id.startsWith("demo:"));
-  $("#cmp").innerHTML = V.comparison.length ? V.comparison.map(c => `<article class="q card ${c.best ? "best" : ""} ${c.declined ? "no" : ""}">${c.best ? `<span class="badge">Best answer</span>` : ""}
+      ${m.status === "draft" || m.status === "failed" ? `<div class="row"><button class="sm primary" data-ok="${m.id}">Approve${(m.channel === "email" && V.sending.email) || (m.channel === "sms" && V.sending.sms) ? " & send" : ""}</button><button class="sm" data-cp="${m.id}">Copy</button>${m.error ? `<span class="err small">${esc(m.error)}</span>` : ""}</div>` : m.status === "script" ? `<div class="row"><a class="sm btn" href="tel:${esc((m.to || "").replace(/\s/g, ""))}">Call</a><button class="sm" data-cp="${m.id}">Copy</button></div>` : ""}</div>`,
+                )
+                .join("") +
+              `</article>`,
+          )
+          .join("");
+        $("#msgs")
+          .querySelectorAll("[data-ok]")
+          .forEach(
+            (x) =>
+              (x.onclick = async () => {
+                V = await api(`/api/msgs/${x.dataset.ok}/approve`, {});
+                draw();
+              }),
+          );
+        $("#msgs")
+          .querySelectorAll("[data-cp]")
+          .forEach(
+            (x) =>
+              (x.onclick = async () => {
+                const m = V.messages.find((y) => y.id === x.dataset.cp);
+                try {
+                  await navigator.clipboard.writeText(
+                    (m.subject ? m.subject + "\n\n" : "") + m.body,
+                  );
+                  x.textContent = "Copied";
+                } catch {
+                  x.textContent = "Select text";
+                }
+              }),
+          );
+        $("#msgs")
+          .querySelectorAll("[data-log]")
+          .forEach(
+            (x) =>
+              (x.onclick = () => {
+                rbiz = x.dataset.log;
+                $("#rdn").textContent = by[rbiz].name;
+                $("#rt").value = "";
+                $("#rd").showModal();
+              }),
+          );
+        $("#demoR").hidden = !J.businesses.every((b) => b.id.startsWith("demo:"));
+        $("#cmp").innerHTML = V.comparison.length
+          ? V.comparison
+              .map(
+                (
+                  c,
+                ) => `<article class="q card ${c.best ? "best" : ""} ${c.declined ? "no" : ""}">${c.best ? `<span class="badge">Best answer</span>` : ""}
       <div class="qh"><b>${esc(c.name)}</b><span class="price">${c.declined ? "declined" : c.price_low == null ? "no price yet" : "€" + c.price_low + (c.price_high && c.price_high !== c.price_low ? "–" + c.price_high : "")}</span></div>
-      <div class="tags">${c.slots.map(s => `<span class="slot">${esc(s)}</span>`).join("")}${c.includes.map(s => `<span>incl. ${esc(s)}</span>`).join("")}</div>
-      <p class="mut small">“${esc(c.text)}”</p>${c.declined ? "" : `<button class="sm primary" data-book="${esc(c.biz)}">Draft booking</button>`}</article>`).join("")
-    : `<div class="empty card"><p>Replies show up here, ranked by price and earliest slot. Paste them in with <b>Log reply</b>${V.sending.email ? "" : ", since outgoing email is not configured"}.</p></div>`;
-  $("#cmp").querySelectorAll("[data-book]").forEach(x => x.onclick = async () => { V = await api(`/api/jobs/${V.job.id}/book/${encodeURIComponent(x.dataset.book)}`, {}); draw(); });
-}
-$("#demoR").onclick = async () => { V = await api(`/api/jobs/${V.job.id}/demo-replies`, {}); draw(); };
-$("#rdc").onclick = () => $("#rd").close();
-$("#rds").onclick = async () => { if (!$("#rt").value.trim()) return; V = await api(`/api/jobs/${V.job.id}/replies`, { biz: rbiz, text: $("#rt").value }); $("#rd").close(); draw(); };
-</script>
-</body></html>
+      <div class="tags">${c.slots.map((s) => `<span class="slot">${esc(s)}</span>`).join("")}${c.includes.map((s) => `<span>incl. ${esc(s)}</span>`).join("")}</div>
+      <p class="mut small">“${esc(c.text)}”</p>${c.declined ? "" : `<button class="sm primary" data-book="${esc(c.biz)}">Draft booking</button>`}</article>`,
+              )
+              .join("")
+          : `<div class="empty card"><p>Replies show up here, ranked by price and earliest slot. Paste them in with <b>Log reply</b>${V.sending.email ? "" : ", since outgoing email is not configured"}.</p></div>`;
+        $("#cmp")
+          .querySelectorAll("[data-book]")
+          .forEach(
+            (x) =>
+              (x.onclick = async () => {
+                V = await api(
+                  `/api/jobs/${V.job.id}/book/${encodeURIComponent(x.dataset.book)}`,
+                  {},
+                );
+                draw();
+              }),
+          );
+      }
+      $("#demoR").onclick = async () => {
+        V = await api(`/api/jobs/${V.job.id}/demo-replies`, {});
+        draw();
+      };
+      $("#rdc").onclick = () => $("#rd").close();
+      $("#rds").onclick = async () => {
+        if (!$("#rt").value.trim()) return;
+        V = await api(`/api/jobs/${V.job.id}/replies`, { biz: rbiz, text: $("#rt").value });
+        $("#rd").close();
+        draw();
+      };
+    </script>
+  </body>
+</html>
